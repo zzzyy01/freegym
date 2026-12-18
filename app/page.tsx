@@ -479,6 +479,7 @@ function Dashboard() {
   }, [data]);
 
   // Monthly calendar stats & grid
+  const trackingStartISO = useMemo(() => { if (!data) return todayISO; const d: string[] = []; if (data.profile && '_creationTime' in data.profile) d.push(formatDateISO(new Date(data.profile._creationTime))); for (const r of data.routineDays) d.push(formatDateISO(new Date(r._creationTime))); for (const l of data.logs) d.push(l.date); return d.length ? d.sort()[0] : todayISO; }, [data, todayISO]);
   const calendarStats = useMemo(() => {
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     const firstWeekday = new Date(calYear, calMonth, 1).getDay();
@@ -493,7 +494,7 @@ function Dashboard() {
       if (log?.status === "completed") completed++;
       if (log?.status === "rest") rest++;
 
-      if (iso <= todayISO) {
+      if (iso >= trackingStartISO && iso <= todayISO) {
         const plan = routineMap.get(dateObj.getDay());
         if (plan && !plan.isRestDay && log?.status !== "rest") {
           scheduledSoFar++;
@@ -529,7 +530,7 @@ function Dashboard() {
     }
 
     return { daysInMonth, firstWeekday, completed, rest, adherence, streak };
-  }, [calYear, calMonth, logsByDate, routineMap, todayISO]);
+  }, [calYear, calMonth, logsByDate, routineMap, todayISO, trackingStartISO]);
 
   if (!data) {
     return (
@@ -1151,13 +1152,13 @@ function Dashboard() {
                   const isToday = iso === todayISO;
                   const isSelected = iso === selectedCalDate;
                   const isMissed =
-                    !log && iso < todayISO && plan && !plan.isRestDay;
+                    !log && iso >= trackingStartISO && iso < todayISO && plan && !plan.isRestDay;
 
                   let bgClass = "bg-zinc-950/70 border-zinc-800 text-zinc-300";
                   if (log?.status === "completed") {
                     bgClass =
                       "bg-emerald-500/20 border-emerald-500/50 text-emerald-300 font-bold";
-                  } else if (log?.status === "rest" || plan?.isRestDay) {
+                  } else if (log?.status === "rest" || (plan?.isRestDay && iso >= trackingStartISO)) {
                     bgClass = "bg-sky-500/10 border-sky-500/30 text-sky-300";
                   } else if (isMissed) {
                     bgClass = "bg-rose-500/10 border-rose-500/30 text-rose-300";
