@@ -32,6 +32,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import TutorialButton from "./TutorialModal";
 import { api } from "../convex/_generated/api";
 import { Id } from "../convex/_generated/dataModel";
 import {
@@ -155,6 +156,7 @@ function LandingPage({
           </div>
 
           <div className="flex items-center gap-2">
+            <TutorialButton lang={lang} />
             <button
               onClick={() => setLang(ar ? "en" : "ar")}
               className="px-3 py-1.5 rounded-lg border border-zinc-800 hover:bg-zinc-900 text-xs font-semibold flex items-center gap-1.5"
@@ -731,6 +733,7 @@ function Dashboard() {
               <Globe className="w-3.5 h-3.5 text-emerald-400" />
               {ar ? "EN" : "عربي"}
             </button>
+            <TutorialButton lang={lang} />
             <UserButton />
           </div>
         </div>
