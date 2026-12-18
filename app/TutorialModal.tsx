@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   BookOpen,
   Calendar,
@@ -221,13 +222,13 @@ export default function TutorialButton({ lang }: TutorialButtonProps) {
         <span>{ar ? "شرح الموقع" : "Guide"}</span>
       </button>
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setOpen(false)}
         >
           <div
-            className="w-full max-w-xl rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden shadow-2xl"
+            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl my-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -389,7 +390,8 @@ export default function TutorialButton({ lang }: TutorialButtonProps) {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
