@@ -32,6 +32,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import TutorialButton from "./TutorialModal";
 import { api } from "../convex/_generated/api";
 import { Id } from "../convex/_generated/dataModel";
@@ -157,6 +158,7 @@ function LandingPage({
           </div>
 
           <div className="flex items-center gap-2">
+            <Link href="/demo" className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-extrabold transition">{lang === "ar" ? "جرب بدون حساب" : "Try Demo"}</Link>
             <TutorialButton lang={lang} />
             <button
               onClick={() => setLang(ar ? "en" : "ar")}
