@@ -103,7 +103,8 @@ function playBeep() {
 }
 
 export default function HomePage() {
-  const [guestLang, setGuestLang] = useState<Lang>("ar");
+  const [guestLang, setGuestLang] = useState<Lang>("en");
+  useEffect(() => { const isAr = typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("ar"); setGuestLang(isAr ? "ar" : "en"); }, []);
 
   useEffect(() => {
     document.documentElement.dir = guestLang === "ar" ? "rtl" : "ltr";
@@ -310,8 +311,9 @@ function Dashboard() {
   };
 
   useEffect(() => {
-    if (data?.profile?.language && !langSynced) {
-      setLang(data.profile.language);
+    if (data && !langSynced) {
+      if (data.profile && "_id" in data.profile) setLang(data.profile.language);
+      else setLang(typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("ar") ? "ar" : "en");
       setLangSynced(true);
     }
   }, [data, langSynced]);
