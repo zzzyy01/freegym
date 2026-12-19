@@ -391,7 +391,7 @@ export default function DemoPage() {
   }, [timerRunning]);
 
   const ar = lang === "ar";
-  const now = useMemo(() => new Date(), []);
+  const [now] = useState(() => new Date());
   const todayISO = useMemo(() => formatDateISO(now), [now]);
   const trackingStartISO = useMemo(() => {
     const d = new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - 3));
