@@ -315,7 +315,7 @@ export default function DemoPage() {
   const [selectedDay, setSelectedDay] = useState<number>(0);
   const [routineEditDay, setRoutineEditDay] = useState<number>(0);
 
-  const [setLogs, setSetLogs] = useState<Record<string, SetLog[]>>({});
+  const [exSetLogs, setExSetLogs] = useState<Record<string, SetLog[]>>({});
   const [savedBanner, setSavedBanner] = useState(false);
 
   // Rest timer
@@ -403,7 +403,7 @@ export default function DemoPage() {
 
   const getExerciseSets = (ex: DemoExercise): SetLog[] => {
     const key = `${selectedDay}-${ex.id}`;
-    if (setLogs[key]) return setLogs[key];
+    if (exSetLogs[key]) return exSetLogs[key];
     return Array.from({ length: ex.sets }, () => ({
       weight: ex.prevWeight > 0 ? String(ex.prevWeight) : "",
       reps: ex.targetReps.split("-")[0],
@@ -419,7 +419,7 @@ export default function DemoPage() {
     const key = `${selectedDay}-${ex.id}`;
     const existing = getExerciseSets(ex);
     const updated = existing.map((s, i) => (i === idx ? { ...s, ...patch } : s));
-    setSetLogs((prev) => ({ ...prev, [key]: updated }));
+    setExSetLogs((prev) => ({ ...prev, [key]: updated }));
 
     if (patch.done === true) {
       setTimerSec(ex.restSeconds);
