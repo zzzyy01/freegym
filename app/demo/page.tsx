@@ -322,9 +322,13 @@ export default function DemoPage() {
   const [timerSec, setTimerSec] = useState(60);
   const [timerRunning, setTimerRunning] = useState(false);
 
-  // Calendar logs
+  // Date & Calendar state (populated strictly in useEffect to stay prerender-safe)
+  const [calYear, setCalYear] = useState(2026);
+  const [calMonth, setCalMonth] = useState(11);
+  const [todayISO, setTodayISO] = useState("2026-12-20");
+  const [trackingStartISO, setTrackingStartISO] = useState("2026-12-17");
   const [logs, setLogs] = useState<Record<string, DayLog>>({});
-  const [selectedDateISO, setSelectedDateISO] = useState<string>("");
+  const [selectedDateISO, setSelectedDateISO] = useState<string>("2026-12-20");
 
   // Library & Video modal
   const [search, setSearch] = useState("");
@@ -338,39 +342,45 @@ export default function DemoPage() {
       navigator.language?.toLowerCase().startsWith("ar");
     setLang(isAr ? "ar" : "en");
 
-    const now = new Date();
-    const todayDow = now.getDay();
-    // Pick today if it has exercises, otherwise Sunday so demo immediately shows a real workout
+    const clientNow = new Date();
+    const todayDow = clientNow.getDay();
     const initialDow = HOME_PRESET[todayDow].isRestDay ? 0 : todayDow;
     setSelectedDay(initialDow);
     setRoutineEditDay(initialDow);
 
-    const todayISO = formatDateISO(now);
-    setSelectedDateISO(todayISO);
+    const y = clientNow.getFullYear();
+    const m = clientNow.getMonth();
+    const dayNum = clientNow.getDate();
+    const currentTodayISO = formatDateISO(clientNow);
+    const startISO = formatDateISO(new Date(y, m, Math.max(1, dayNum - 3)));
 
-    // Pre-populate 3 recent days so calendar colors & start-date logic are clear immediately
+    setCalYear(y);
+    setCalMonth(m);
+    setTodayISO(currentTodayISO);
+    setTrackingStartISO(startISO);
+    setSelectedDateISO(currentTodayISO);
+
     const seedLogs: Record<string, DayLog> = {};
     for (let offset = 3; offset >= 1; offset--) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
-      if (d.getMonth() !== now.getMonth()) continue;
+      const d = new Date(y, m, dayNum - offset);
+      if (d.getMonth() !== m) continue;
       const iso = formatDateISO(d);
-      if (offset === 2) {
-        seedLogs[iso] = {
-          date: iso,
-          status: "rest",
-          titleAr: "يوم راحة واستشفاء",
-          titleEn: "Rest & Recovery",
-          setsCompleted: 0,
-        };
-      } else {
-        seedLogs[iso] = {
-          date: iso,
-          status: "completed",
-          titleAr: "تمرين مكتمل",
-          titleEn: "Completed Workout",
-          setsCompleted: 10,
-        };
-      }
+      seedLogs[iso] =
+        offset === 2
+          ? {
+              date: iso,
+              status: "rest",
+              titleAr: "يوم راحة واستشفاء",
+              titleEn: "Rest & Recovery",
+              setsCompleted: 0,
+            }
+          : {
+              date: iso,
+              status: "completed",
+              titleAr: "تمرين مكتمل",
+              titleEn: "Completed Workout",
+              setsCompleted: 10,
+            };
     }
     setLogs(seedLogs);
     setMounted(true);
@@ -391,15 +401,10 @@ export default function DemoPage() {
   }, [timerRunning]);
 
   const ar = lang === "ar";
-  const [now] = useState(() => new Date());
-  const todayISO = useMemo(() => formatDateISO(now), [now]);
-  const trackingStartISO = useMemo(() => {
-    const d = new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - 3));
-    return formatDateISO(d);
-  }, [now]);
-
-  const currentPlan = routine.find((d) => d.dayOfWeek === selectedDay) ?? routine[0];
-  const editPlan = routine.find((d) => d.dayOfWeek === routineEditDay) ?? routine[0];
+  const currentPlan =
+    routine.find((d) => d.dayOfWeek === selectedDay) ?? routine[0];
+  const editPlan =
+    routine.find((d) => d.dayOfWeek === routineEditDay) ?? routine[0];
 
   const getExerciseSets = (ex: DemoExercise): SetLog[] => {
     const key = `${selectedDay}-${ex.id}`;
@@ -494,9 +499,6 @@ export default function DemoPage() {
     setNewExMuscle("");
   };
 
-  // Calendar calculations
-  const calYear = now.getFullYear();
-  const calMonth = now.getMonth();
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const firstWeekday = new Date(calYear, calMonth, 1).getDay();
 
@@ -546,7 +548,6 @@ export default function DemoPage() {
 
   return (
     <div dir={ar ? "rtl" : "ltr"} className="min-h-screen bg-zinc-950 text-zinc-100 pb-16">
-      {/* Demo Mode Banner */}
       <div className="bg-emerald-500/15 border-b border-emerald-500/30 px-4 py-2.5">
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-emerald-300 font-bold">
@@ -566,7 +567,6 @@ export default function DemoPage() {
         </div>
       </div>
 
-      {/* Header */}
       <header className="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur border-b border-zinc-800/80">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -599,7 +599,6 @@ export default function DemoPage() {
           </button>
         </div>
 
-        {/* Navigation Tabs */}
         <div className="max-w-4xl mx-auto px-4 pb-3">
           <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-zinc-900 border border-zinc-800">
             {[
@@ -630,10 +629,8 @@ export default function DemoPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 pt-5 space-y-5">
-        {/* TAB 1: TODAY'S WORKOUT */}
         {tab === "today" && (
           <div className="space-y-4">
-            {/* Day Switcher */}
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {DAY_LABELS.map((lbl, idx) => {
                 const isRest = routine[idx]?.isRestDay;
@@ -656,12 +653,13 @@ export default function DemoPage() {
               })}
             </div>
 
-            {/* Rest & Hold Timer */}
             <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
                   <Clock className="w-4 h-4" />
-                  {ar ? "مؤقت الراحة والثبات (يبدأ تلقائياً عند ✓)" : "Auto Rest & Hold Timer (starts on ✓)"}
+                  {ar
+                    ? "مؤقت الراحة والثبات (يبدأ تلقائياً عند ✓)"
+                    : "Auto Rest & Hold Timer (starts on ✓)"}
                 </div>
                 <div className="flex gap-1.5 pt-1">
                   {[30, 60, 90, 120].map((sec) => (
@@ -687,7 +685,11 @@ export default function DemoPage() {
                   onClick={() => setTimerRunning((r) => !r)}
                   className="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950"
                 >
-                  {timerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+                  {timerRunning ? (
+                    <Pause className="w-4 h-4" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current" />
+                  )}
                 </button>
                 <button
                   onClick={() => {
@@ -701,7 +703,6 @@ export default function DemoPage() {
               </div>
             </div>
 
-            {/* Exercises List or Rest Card */}
             {currentPlan.isRestDay ? (
               <div className="p-8 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-center space-y-3">
                 <Coffee className="w-10 h-10 text-sky-400 mx-auto" />
@@ -848,14 +849,15 @@ export default function DemoPage() {
                   className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  {ar ? "حفظ وإنهاء تمرين اليوم (تجريبي)" : "Finish & Save Workout (Demo)"}
+                  {ar
+                    ? "حفظ وإنهاء تمرين اليوم (تجريبي)"
+                    : "Finish & Save Workout (Demo)"}
                 </button>
               </div>
             )}
           </div>
         )}
 
-        {/* TAB 2: SMART CALENDAR */}
         {tab === "calendar" && (
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2.5">
@@ -913,13 +915,18 @@ export default function DemoPage() {
 
                   let cls = "bg-zinc-950/70 border-zinc-800/80 text-zinc-400";
                   if (log?.status === "completed") {
-                    cls = "bg-emerald-500/20 border-emerald-500/60 text-emerald-300";
+                    cls =
+                      "bg-emerald-500/20 border-emerald-500/60 text-emerald-300";
                   } else if (
                     log?.status === "rest" ||
                     (plan?.isRestDay && iso >= trackingStartISO)
                   ) {
                     cls = "bg-sky-500/15 border-sky-500/40 text-sky-300";
-                  } else if (iso >= trackingStartISO && iso < todayISO && !plan?.isRestDay) {
+                  } else if (
+                    iso >= trackingStartISO &&
+                    iso < todayISO &&
+                    !plan?.isRestDay
+                  ) {
                     cls = "bg-rose-500/15 border-rose-500/40 text-rose-300";
                   }
 
@@ -956,7 +963,9 @@ export default function DemoPage() {
             {selectedDateISO && (
               <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-between text-xs">
                 <div>
-                  <div className="font-mono text-zinc-400">{selectedDateISO}</div>
+                  <div className="font-mono text-zinc-400">
+                    {selectedDateISO}
+                  </div>
                   <div className="font-extrabold text-sm mt-0.5">
                     {logs[selectedDateISO]
                       ? ar
@@ -989,7 +998,6 @@ export default function DemoPage() {
           </div>
         )}
 
-        {/* TAB 3: ROUTINE BUILDER */}
         {tab === "routine" && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-wrap items-center justify-between gap-3">
@@ -1074,7 +1082,8 @@ export default function DemoPage() {
                             {ar ? ex.nameAr : ex.nameEn}
                           </div>
                           <div className="text-zinc-400">
-                            {ex.sets} × {ex.targetReps} • {ar ? ex.muscleAr : ex.muscleEn}
+                            {ex.sets} × {ex.targetReps} •{" "}
+                            {ar ? ex.muscleAr : ex.muscleEn}
                           </div>
                         </div>
                         <button
@@ -1090,7 +1099,9 @@ export default function DemoPage() {
 
                   <div className="pt-2 border-t border-zinc-800 space-y-2">
                     <div className="text-xs font-bold text-zinc-400">
-                      {ar ? "أضف تمريناً سريعاً لهذا اليوم:" : "Quick-add an exercise to this day:"}
+                      {ar
+                        ? "أضف تمريناً سريعاً لهذا اليوم:"
+                        : "Quick-add an exercise to this day:"}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {library.map((ex) => (
@@ -1111,12 +1122,13 @@ export default function DemoPage() {
           </div>
         )}
 
-        {/* TAB 4: EXERCISE LIBRARY */}
         {tab === "library" && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3">
               <div className="font-extrabold text-sm">
-                {ar ? "أضف تمرينك الخاص (تجريبي)" : "Add a Custom Exercise (Demo)"}
+                {ar
+                  ? "أضف تمرينك الخاص (تجريبي)"
+                  : "Add a Custom Exercise (Demo)"}
               </div>
               <div className="grid sm:grid-cols-3 gap-2">
                 <input
@@ -1128,7 +1140,9 @@ export default function DemoPage() {
                 <input
                   value={newExMuscle}
                   onChange={(e) => setNewExMuscle(e.target.value)}
-                  placeholder={ar ? "العضلة المستهدفة (مثل: الصدر)" : "Target muscle (e.g. Chest)"}
+                  placeholder={
+                    ar ? "العضلة المستهدفة (مثل: الصدر)" : "Target muscle (e.g. Chest)"
+                  }
                   className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs outline-none focus:border-emerald-500"
                 />
                 <button
@@ -1146,7 +1160,11 @@ export default function DemoPage() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={ar ? "ابحث عن تمرين أو عضلة..." : "Search exercises or muscles..."}
+                placeholder={
+                  ar
+                    ? "ابحث عن تمرين أو عضلة..."
+                    : "Search exercises or muscles..."
+                }
                 className="w-full ps-10 pe-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs outline-none focus:border-emerald-500"
               />
             </div>
@@ -1186,7 +1204,6 @@ export default function DemoPage() {
         )}
       </main>
 
-      {/* Embedded YouTube Form Video Modal */}
       {videoEx && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
