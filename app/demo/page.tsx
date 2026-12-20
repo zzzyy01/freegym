@@ -479,6 +479,11 @@ export default function DemoPage() {
     );
   };
 
+  const updateExInDay = (dow: number, exId: string, patch: Partial<DemoExercise>) => {
+    setRoutine((prev) => prev.map((d) => d.dayOfWeek === dow ? { ...d, exercises: d.exercises.map((e) => (e.id === exId ? { ...e, ...patch } : e)) } : d));
+    setExSetLogs((prev) => { const next = { ...prev }; delete next[dow + '-' + exId]; return next; });
+  };
+
   const handleAddCustomExercise = () => {
     if (!newExName.trim()) return;
     const created: DemoExercise = {
@@ -1086,13 +1091,12 @@ export default function DemoPage() {
                             {ar ? ex.muscleAr : ex.muscleEn}
                           </div>
                         </div>
-                        <button
-                          onClick={() => removeExFromDay(routineEditDay, ex.id)}
-                          className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400"
-                          aria-label="Remove exercise"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <input type="number" min={1} max={12} value={ex.sets} onChange={(e) => updateExInDay(routineEditDay, ex.id, { sets: Math.max(1, Number(e.target.value) || 1) })} className="w-11 px-1.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-center font-bold outline-none focus:border-emerald-500" aria-label="Sets" />
+                          <span className="text-zinc-500 font-bold">x</span>
+                          <input type="text" value={ex.targetReps} onChange={(e) => updateExInDay(routineEditDay, ex.id, { targetReps: e.target.value })} className="w-14 px-1.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-center font-bold outline-none focus:border-emerald-500" aria-label="Reps" />
+                          <button onClick={() => removeExFromDay(routineEditDay, ex.id)} className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400" aria-label="Remove exercise"><Trash2 className="w-4 h-4" /></button>
+                        </div>
                       </div>
                     ))}
                   </div>
